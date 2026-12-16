@@ -90,3 +90,11 @@ Rationale: a scanner that needs the internet to unit-test itself is a scanner yo
 ### Ruff is the linter
 `ruff check src tests run.py conftest.py` must pass.
 The only `BLE001` suppressions are the three intentional "one failure must not stop the batch/chain" catches.
+
+## Worktrees
+
+### Two worktrees, two branches
+`/Users/ishaan/hackerboi` is `main` (the source of truth that gets committed and pushed).
+`/Users/ishaan/hackerboi-test` is the `test` branch, a parallel checkout for experiments, live scans, and changes that are not ready for `main`.
+Rationale: a live scan writes a lot into `recon/` and `out/`, so running it in the test worktree keeps `main`'s working tree clean.
+Create a fresh one with `git worktree add /Users/ishaan/hackerboi-test -b test`; remove it with `git worktree remove /Users/ishaan/hackerboi-test`.
