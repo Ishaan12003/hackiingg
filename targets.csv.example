@@ -1,0 +1,4 @@
+domain,subdomains,notes,auth
+example.com,,production,
+shop.example.com,api.shop.example.com,store,
+internal.example.com,,staging,none
