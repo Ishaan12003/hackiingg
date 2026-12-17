@@ -20,3 +20,7 @@ out/*
 # Local scratch
 words.txt
 .DS_Store
+
+# Agent instructions and planning notes - local only
+AGENTS.md
+PLAN.md
