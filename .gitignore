@@ -24,3 +24,5 @@ words.txt
 # Agent instructions and planning notes - local only
 AGENTS.md
 PLAN.md
+.claude
+.opencode
