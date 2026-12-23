@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 from pathlib import Path
 
 from .schema import Finding, LlmEvidence
@@ -98,6 +99,75 @@ def normalize_llm(path: Path, domain: str) -> list[Finding]:
     return findings
 
 
+_FFUF_RESULT = re.compile(r"(?:^|::)(\S+)\s+\[Status: (\d+), Size: (\d+)", re.MULTILINE)
+
+
+def normalize_ffuf(path: Path, domain: str) -> list[Finding]:
+    """Discovered paths are leads, not vulns: low/info, probable, custom."""
+    findings: list[Finding] = []
+    path = Path(path)
+    if not path.exists():
+        return findings
+    text = path.read_text(errors="replace").replace("\r", "\n")
+    for m in _FFUF_RESULT.finditer(text):
+        word, status = m.group(1), m.group(2)
+        findings.append(Finding(
+            id=_finding_id(domain, word, f"ffuf:{status}"),
+            target=domain, url=word,
+            vuln_class=f"ffuf:{status}",
+            severity="low" if status == "200" else "info",
+            confidence="probable", source="custom",
+            title=f"Discovered path /{word} (HTTP {status})",
+            impact="Unlinked path found by brute force; check it is meant to be public.",
+            evidence=m.group(0),
+            command=f"ffuf -u http(s)://{domain}/FUZZ -w recon/words.txt -rate 50 -ac",
+            raw_ref="recon/<domain>/ffuf.txt",
+        ))
+    return findings
+
+
+_ATTACK_SEV = {
+    "default-credentials": "high", "sqli-login": "high", "sqli-search-bypass": "high",
+    "sqli-search-error": "medium", "unauth-user-listing": "medium",
+    "reflected-xss": "medium", "sensitive-file": "medium",
+}
+_ATTACK_TITLES = {
+    "default-credentials": "Default admin credentials work",
+    "sqli-login": "SQL injection bypasses login",
+    "sqli-search-bypass": "SQL injection in product search returns all products",
+    "sqli-search-error": "Unterminated quote errors in product search (SQLi suspected)",
+    "unauth-user-listing": "User list exposed without login",
+    "reflected-xss": "Reflected XSS in product search",
+    "sensitive-file": "Sensitive file exposed without login",
+}
+
+
+def normalize_attack(path: Path, domain: str) -> list[Finding]:
+    findings: list[Finding] = []
+    try:
+        data = json.loads(Path(path).read_text())
+    except (OSError, json.JSONDecodeError):
+        return findings
+    for a in data.get("attempts", []):
+        if a.get("verdict") not in ("confirmed", "suspected"):
+            continue
+        name = a.get("name", "attack")
+        findings.append(Finding(
+            id=_finding_id(domain, a.get("url", ""), f"attack:{name}"),
+            target=domain, url=a.get("url", ""),
+            vuln_class=f"attack:{name}",
+            severity=_ATTACK_SEV.get(name, "medium"),
+            confidence="confirmed" if a["verdict"] == "confirmed" else "probable",
+            source="custom",
+            title=_ATTACK_TITLES.get(name, name),
+            impact=a.get("detail", ""),
+            evidence=f"{a.get('method')} {a.get('url')} -> HTTP {a.get('status')}: {a.get('snippet', '')[:160]}",
+            command=f"{a.get('method')} {a.get('url')} (attack stage)",
+            raw_ref="recon/<domain>/attack.json",
+        ))
+    return findings
+
+
 def normalize_js_secrets(path: Path, domain: str) -> list[Finding]:
     findings: list[Finding] = []
     path = Path(path)
@@ -123,6 +193,8 @@ def normalize_js_secrets(path: Path, domain: str) -> list[Finding]:
 def normalize_all(config, paths) -> list[Finding]:
     findings: list[Finding] = []
     findings += normalize_nuclei(paths.nuclei, config.domain)
+    findings += normalize_ffuf(paths.ffuf, config.domain)
+    findings += normalize_attack(paths.attack, config.domain)
     findings += normalize_llm(paths.llm_probes, config.domain)
     findings += normalize_js_secrets(paths.js_secrets, config.domain)
 

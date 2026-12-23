@@ -1,5 +1,10 @@
 """Tests for the shared subprocess wrapper."""
-from src.stages.base import run_tool
+from src.stages.base import _tool_env, run_tool
+
+
+def test_tool_env_puts_recon_dirs_first():
+    path = _tool_env()["PATH"]
+    assert path.split(":")[0] in ("/opt/homebrew/bin", "/usr/local/bin")
 
 
 def test_dry_run_does_not_execute():

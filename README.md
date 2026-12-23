@@ -27,12 +27,14 @@ out/<domain>/         # report.md, report.html, findings.json
 
 ## Quick start
 ```bash
+python3 -m venv .venv
+source .venv/bin/activate
 pip install -r requirements-dev.txt
-python run.py scan example.com            # dry-run: print the commands it would run
-python run.py scan example.com --run      # actually run the pipeline
-python run.py scan --csv targets.csv      # a whole batch, sequentially
+python run.py example.com           # dry-run: print the commands it would run
+python run.py example.com --run     # actually run the pipeline
+python run.py --csv targets.csv     # a whole batch, sequentially
 ```
 
-The 8 external tools are installed separately (see PLAN.md section 10). Until they are
+The 10 external tools are installed separately (see PLAN.md section 10). Until they are
 installed, run with `--run` only for stages whose tool is present; `--dry-run` (the
 default) needs no tools.
