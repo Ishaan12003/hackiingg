@@ -1,5 +1,6 @@
 """Stage 1: crawl live links + JS files."""
 from .base import run_tool
+from .httpx import _plain_live
 
 
 def run(config, paths):
@@ -7,7 +8,7 @@ def run(config, paths):
         return []
     return [run_tool(
         "katana",
-        ["katana", "-list", str(paths.live), "-jc", "-d", "3", "-o", str(paths.crawl)],
+        ["katana", "-list", str(_plain_live(paths)), "-jc", "-d", "3", "-o", str(paths.crawl)],
         timeout=config.timeout,
         dry_run=config.dry_run,
     )]

@@ -9,6 +9,7 @@ Design goals (see PLAN.md section 3 / DECISIONS.md D3-D5):
 """
 from __future__ import annotations
 
+import os
 import shutil
 import subprocess
 import time
@@ -37,6 +38,19 @@ class ToolResult:
     def summary(self) -> str:
         state = "ok" if self.success else "FAIL"
         return f"[{state}] {self.tool} ({self.duration:.1f}s): {self.command_str}"
+
+
+# Recon-tool install dirs go first on PATH so a same-named Python CLI in
+# .venv/bin (e.g. the `httpx` package) never shadows ProjectDiscovery's tool.
+_TOOL_DIRS = ["/opt/homebrew/bin", "/usr/local/bin"]
+
+
+def _tool_env() -> dict[str, str]:
+    env = dict(os.environ)
+    dirs = [d for d in _TOOL_DIRS if Path(d).is_dir()]
+    if dirs:
+        env["PATH"] = os.pathsep.join(dirs + [env.get("PATH", "")])
+    return env
 
 
 def _decode(data) -> str:
@@ -68,7 +82,8 @@ def run_tool(
         return ToolResult(tool, command, 0, True, 0.0, stdout=f"[dry-run] {text}")
 
     exe = "sh" if shell else command[0]  # type: ignore[index]
-    if shutil.which(exe) is None:
+    env = _tool_env()
+    if shutil.which(exe, path=env["PATH"]) is None:
         return ToolResult(tool, command, 127, False, 0.0,
                           error=f"tool not found: {exe} (installed yet? see PLAN.md s10)")
 
@@ -81,6 +96,7 @@ def run_tool(
             cwd=str(cwd) if cwd else None,
             capture_output=True,
             text=True,
+            env=env,
             timeout=timeout,
         )
         dur = time.monotonic() - start

@@ -39,6 +39,11 @@ class ReconPaths:
         return self.base / "live.txt"
 
     @property
+    def live_urls(self) -> Path:
+        """Plain one-URL-per-line list derived from live.txt for katana/gowitness/nuclei."""
+        return self.base / "live-urls.txt"
+
+    @property
     def old_urls(self) -> Path:
         return self.base / "old-urls.txt"
 
@@ -73,6 +78,10 @@ class ReconPaths:
     @property
     def nuclei(self) -> Path:
         return self.base / "nuclei.jsonl"
+
+    @property
+    def attack(self) -> Path:
+        return self.base / "attack.json"
 
     @property
     def llm_probes(self) -> Path:

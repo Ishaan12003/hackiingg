@@ -16,6 +16,8 @@ recon/*
 !recon/.gitkeep
 out/*
 !out/.gitkeep
+screenshots/
+gowitness.sqlite3
 
 # Local scratch
 words.txt

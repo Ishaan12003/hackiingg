@@ -1,5 +1,6 @@
 """Stage 1: screenshot every live page. Visual evidence for the report."""
 from .base import run_tool
+from .httpx import _plain_live
 
 
 def run(config, paths):
@@ -7,7 +8,7 @@ def run(config, paths):
         return []
     return [run_tool(
         "gowitness",
-        ["gowitness", "scan", "-f", str(paths.live), "--write-db"],
+        ["gowitness", "scan", "file", "-f", str(_plain_live(paths)), "--write-db"],
         timeout=config.timeout,
         dry_run=config.dry_run,
     )]

@@ -12,6 +12,7 @@ from .normalize import normalize_all
 from .report import build_report, write_reports
 from .schema import TargetReport
 from .stages import (
+    attack,
     ffuf,
     gowitness,
     httpx,
@@ -38,6 +39,7 @@ STAGES = [
     ("testssl", testssl),
     ("ffuf", ffuf),
     ("nuclei", nuclei),
+    ("attack", attack),
     ("llm-surface", llm_surface),
     ("llm-probe", llm_probe),
 ]
